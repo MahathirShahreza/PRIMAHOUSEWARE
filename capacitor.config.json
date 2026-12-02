@@ -1,0 +1,7 @@
+{
+  "appId": "id.prima.houseware",
+  "appName": "PRIMA HOUSEWARE",
+  "webDir": "dist",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true }
+}

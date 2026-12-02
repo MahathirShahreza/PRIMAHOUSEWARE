@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Pasang dependensi & tes logika
+        run: |
+          npm ci
+          npm test
+
+      - name: Build aplikasi web
+        run: npm run build
+
+      - name: Buat proyek Android
+        run: |
+          npx cap add android
+          pip install pillow
+          python3 tools/patch_android.py
+          npx cap sync android
+
+      - name: Pakai kunci tanda tangan tetap (supaya update bisa menimpa & data aman)
+        run: |
+          mkdir -p ~/.android
+          cp tools/debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Siapkan file APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk PRIMA-HOUSEWARE.apk
+
+      - name: Terbitkan ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: PRIMA HOUSEWARE build ${{ github.run_number }}
+          files: PRIMA-HOUSEWARE.apk
+          make_latest: true
